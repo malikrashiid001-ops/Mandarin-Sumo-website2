@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Compliance Register (offline copy)</title>
+<meta name="claude:search" content="A shared compliance register for tracking Halal, medical and training certificates with expiry dates. Staff sign in with a name, add certificates with pictures (also picked up automatically from an uploaded Excel sheet), see new or updated entries and who added them, and create their own headings. Similar to a document tracker or expiry tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: title + search, section tabs, status filter strip, one register of rows */
+:root{--bg:#f3f6f4;--card:#fff;--fg:#14231c;--mute:#5b6b63;--line:#d8e1dc;--accent:#0b6b47;--on:#fff;
+--bad:#b3261e;--badbg:#fdeceb;--warn:#8a5300;--warnbg:#fff1d6;--ok:#0b6b47;--okbg:#e2f3ea;--req:#5b3fa8;--reqbg:#eee9fb;
+--head:"IBM Plex Sans Condensed",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--card:#17221c;--fg:#e6eee9;--mute:#9bada3;--line:#2b3a32;--accent:#5ccf9e;--on:#06231a;--bad:#ff9c94;--badbg:#42201e;--warn:#ffc768;--warnbg:#3d2d0c;--ok:#6fdcab;--okbg:#133527;--req:#c3b0ff;--reqbg:#2b2347;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1713;--card:#17221c;--fg:#e6eee9;--mute:#9bada3;--line:#2b3a32;--accent:#5ccf9e;--on:#06231a;--bad:#ff9c94;--badbg:#42201e;--warn:#ffc768;--warnbg:#3d2d0c;--ok:#6fdcab;--okbg:#133527;--req:#c3b0ff;--reqbg:#2b2347;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:960px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--head);font-size:28px;margin:0}
+h2{font-family:var(--head);font-size:19px;margin:0}
+.sub{color:var(--mute);margin:2px 0 16px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%;box-sizing:border-box}
+button,.btn{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 13px;cursor:pointer;text-decoration:none;color:var(--fg)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs,.bar,.filters{display:flex;flex-wrap:wrap;gap:8px}
+.tabs{margin:14px 0;border-bottom:1px solid var(--line);gap:2px}
+.tabs button{border:0;background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--mute);padding:8px 10px}
+.tabs button[aria-pressed="true"]{color:var(--fg);border-color:var(--accent);font-weight:600}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:14px}
+.filters button{text-align:left;color:var(--mute)}
+.filters b{display:block;font-family:var(--head);font-size:26px;color:var(--c,var(--fg));font-variant-numeric:tabular-nums}
+.filters button[aria-pressed="true"]{border-color:var(--c,var(--accent));box-shadow:inset 0 0 0 1px var(--c,var(--accent))}
+.bar{align-items:center;margin-bottom:10px}
+.bar .grow{flex:1}
+.bar select{width:auto}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+.info{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.info strong{display:block}
+.meta{color:var(--mute);font-size:13px}
+.chip{font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.expired{color:var(--bad);background:var(--badbg)}.soon{color:var(--warn);background:var(--warnbg)}.valid{color:var(--ok);background:var(--okbg)}.missing,.nodate{color:var(--req);background:var(--reqbg)}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs button{padding:0;width:44px;height:44px;overflow:hidden;font-size:11px}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:28px 18px;text-align:center}
+.note{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:10px 12px;margin-bottom:12px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:460px}
+th,td{text-align:left;padding:9px 12px;border-top:1px solid var(--line)}
+th{border-top:0;font-size:13px;color:var(--mute)}
+td button{border:0;font-size:12px;font-weight:600;border-radius:99px;padding:4px 10px}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;width:min(520px,calc(100% - 24px));padding:18px;box-sizing:border-box}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+form{display:grid;gap:10px;margin-top:12px}
+label{display:grid;gap:3px;font-size:13px;color:var(--mute);min-width:0}
+label>input,label>select,label>textarea{font-size:15px;color:var(--fg)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+#viewer img{display:block;margin:0 auto 12px;max-height:70vh}
+#msg{color:var(--bad);min-height:1em}
+#xlsheets fieldset{border:1px solid var(--line);border-radius:8px;margin:12px 0 0;padding:10px;min-width:0;display:grid;gap:8px}
+#xlmsg{white-space:pre-line}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+li.unread{background:var(--okbg);box-shadow:inset 4px 0 0 var(--accent)}
+.chip.new{background:var(--accent);color:var(--on)}
+.badge{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--accent);color:var(--on);font-size:12px;text-align:center}
+.bar button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.secrow{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;padding:10px;display:grid;gap:8px;min-width:0}
+.chk{display:flex;align-items:center;gap:8px}.chk input{width:auto}
+#who{font-weight:600;color:var(--fg)}
+.info[data-open]{cursor:pointer}
+.drow{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#renlist{display:grid;gap:8px;margin:10px 0}
+.unreadbox{border:1px solid var(--accent);border-left-width:5px;background:var(--okbg);border-radius:8px;padding:10px 12px;margin:8px 0}
+.unreadbox:not([hidden]){display:grid;gap:4px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Premium theme: ivory paper, deep emerald, brass accents */
+:root{--bg:#f5f2ea;--card:#fff;--fg:#17211c;--mute:#6b6f66;--line:#e6e0d1;--accent:#0f4a38;--on:#fff;--gold:#b08d3c;--hero:#0c3527;--shadow:0 1px 2px rgba(20,30,25,.06),0 8px 24px -12px rgba(20,30,25,.18);
+--bad:#9e2a24;--badbg:#fbeceb;--warn:#845400;--warnbg:#fbf1d9;--ok:#0f4a38;--okbg:#e4efe9;--req:#4a3a8b;--reqbg:#ece8f6;
+--head:"Fraunces",Georgia,serif;--body:"Inter",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b110e;--card:#131b17;--fg:#ece8dc;--mute:#98a299;--line:#27332d;--accent:#d6b66a;--on:#1b1405;--gold:#d6b66a;--hero:#0e2a21;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -12px rgba(0,0,0,.6);--bad:#ff9c94;--badbg:#3f1f1d;--warn:#f2c46b;--warnbg:#38290d;--ok:#7fd8b0;--okbg:#12322a;--req:#c3b0ff;--reqbg:#2a2246}}
+:root[data-theme="dark"]{--bg:#0b110e;--card:#131b17;--fg:#ece8dc;--mute:#98a299;--line:#27332d;--accent:#d6b66a;--on:#1b1405;--gold:#d6b66a;--hero:#0e2a21;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -12px rgba(0,0,0,.6);--bad:#ff9c94;--badbg:#3f1f1d;--warn:#f2c46b;--warnbg:#38290d;--ok:#7fd8b0;--okbg:#12322a;--req:#c3b0ff;--reqbg:#2a2246}
+body{font-feature-settings:"tnum","cv11";-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px}
+h1{font-family:var(--head);font-weight:700;font-size:30px;letter-spacing:.2px;margin:0;padding:22px 24px 2px;background:var(--hero);color:#fff;border-radius:16px 16px 0 0}
+h1::before{content:"Food safety & quality \00b7 compliance documentation";display:block;font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#d6b66a;margin-bottom:8px}
+.sub{margin:0 0 16px;padding:0 24px 20px;background:var(--hero);color:#b9d1c6;border-radius:0 0 16px 16px;border-bottom:3px solid var(--gold);box-shadow:var(--shadow)}
+h2{font-family:var(--head);font-weight:600}
+.wrap>.bar,#main>.bar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:var(--shadow)}
+#who{font-weight:600}
+#conn{font-size:12px}
+input,select,textarea{border-radius:10px;border-color:var(--line);padding:10px 12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+button,.btn{border-radius:10px;padding:8px 14px;font-weight:500;transition:background .15s,box-shadow .15s,transform .05s}
+button:hover:not(:disabled),.btn:hover{box-shadow:0 2px 10px -4px rgba(20,30,25,.35)}
+button:active:not(:disabled){transform:translateY(1px)}
+button.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent));border-color:var(--accent);letter-spacing:.2px}
+.tabs{gap:4px;border-bottom:1px solid var(--line);margin:18px 0 14px}
+.tabs button{font-weight:500;padding:10px 14px;border-radius:8px 8px 0 0}
+.tabs button[aria-pressed="true"]{color:var(--fg);border-color:var(--gold);font-weight:600;background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.filters{gap:10px}
+.filters button{background:var(--card);border-radius:14px;padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--c,var(--line));box-shadow:var(--shadow);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.filters b{font-family:var(--head);font-size:30px;letter-spacing:0;text-transform:none}
+.filters button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--c,var(--accent)),var(--shadow)}
+ul{border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+li{padding:14px 18px;transition:background .15s}
+li:hover{background:color-mix(in srgb,var(--gold) 7%,var(--card))}
+.info strong{font-family:var(--head);font-weight:600;font-size:16px}
+.chip{font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:4px 11px}
+.thumbs button{border-radius:8px;width:48px;height:48px;border-color:var(--line)}
+.scroll,.empty,.note{border-radius:14px;box-shadow:var(--shadow)}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+dialog{border-radius:18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);border-color:var(--line)}
+dialog::backdrop{background:rgba(8,20,15,.62);backdrop-filter:blur(3px)}
+dialog h2{border-bottom:2px solid var(--gold);padding-bottom:8px;display:inline-block}
+#pin h2,#login h2{font-size:22px}
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Compliance Register</h1>
+  <p class="sub">Halal, medical and food safety training certificates</p>
+  <div class="bar"><span id="who" class="grow"></span><span id="conn" class="meta" role="status"></span><button id="switch">Switch user</button><button id="datab">Saved data</button></div>
+  <p class="meta" id="lockinfo"></p>
+  
+  <div id="note" class="note" hidden></div>
+  <div id="unread" class="unreadbox" role="status" hidden></div>
+  <input id="q" type="search" placeholder="Search vendor, staff, product, certificate no. or branch" aria-label="Search all certificates">
+  <nav class="tabs" id="tabs"></nav>
+  <div id="main"><div class="empty">Loading your records…</div></div>
+</div>
+
+<dialog id="edit">
+  <h2 id="etitle"></h2>
+  <form id="form" novalidate>
+    <label>Section<select id="f-type"></select></label>
+    <label>Title<input id="f-title" maxlength="150" placeholder="e.g. Halal slaughter licence"></label>
+    <label>Licensing<input id="f-licence" maxlength="60" list="licopts" placeholder="Halal, Medical or type your own"><datalist id="licopts"></datalist></label>
+    <label><span id="l-name"></span><input id="f-name" maxlength="150"></label>
+    <label><span id="l-item"></span><input id="f-item" maxlength="500"></label>
+    <div class="two">
+      <label><span id="l-branch">Branch / location</span><input id="f-branch" maxlength="100"></label>
+      <label><span id="l-issuer">Issued by</span><input id="f-issuer" maxlength="150"></label>
+      <label><span id="l-certNo">Certificate no.</span><input id="f-certNo" maxlength="100"></label>
+      <label><span id="l-issue">Issue date</span><input id="f-issue" type="date"></label>
+      <label><span id="l-expiry">Expiry date</span><input id="f-expiry" type="date"></label>
+    </div>
+    <div id="xbox" class="two"></div>
+    <label>Notes<textarea id="f-notes" rows="2" maxlength="1000"></textarea></label>
+    <label>Certificate picture or PDF<input id="f-file" type="file" accept="image/*,application/pdf" multiple></label>
+    <div id="filelist"></div>
+    <div id="msg" role="alert"></div>
+    <div class="bar"><button type="button" class="danger" id="del">Delete</button><span class="grow"></span><button type="button" data-close>Cancel</button><button class="primary" id="save">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="imp">
+  <h2>Paste rows from Excel</h2>
+  <p class="meta" id="imphelp"></p>
+  <textarea id="imptext" rows="8" aria-label="Rows copied from Excel"></textarea>
+  <p id="impmsg" role="status"></p>
+  <div class="bar"><span class="grow"></span><button data-close>Close</button><button class="primary" id="impgo">Add rows</button></div>
+</dialog>
+
+<dialog id="xl">
+  <h2>Upload Excel sheet</h2>
+  <p class="meta">Put one certificate on each row, with column headings such as Vendor or Employee name, Products, Branch, Certificate no., Issue date and Expiry date. Pictures are not read from Excel; attach them with Edit afterwards.</p>
+  <input id="xlfile" type="file" accept=".xlsx,.csv" aria-label="Excel or CSV file">
+  <div id="xlsheets"></div>
+  <p id="xlmsg" role="status"></p>
+  <div class="bar"><button id="xltemplate">Download template</button><span class="grow"></span><button data-close>Close</button><button class="primary" id="xlgo" disabled>Add data</button></div>
+</dialog>
+
+<dialog id="login"><h2>Who is using the register?</h2><p class="meta">Enter your name. It is shown as “Added by” on every certificate you add or change.</p>
+  <form id="lform"><label>Your name<input id="lname" maxlength="30" autocomplete="name"></label><button class="primary">Continue</button></form></dialog>
+
+<dialog id="pin"><h2>Enter PIN</h2><p class="meta">This register is private. Enter the PIN code to open it.</p>
+  <form id="pform"><label>PIN code<input id="pinin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div id="pinerr" role="alert" class="meta"></div><button class="primary">Open</button></form>
+  <p style="margin:10px 0 0"><button type="button" id="pinforgot">Forgot PIN?</button></p><div id="forgot" hidden style="display:grid;gap:8px;margin-top:10px"></div></dialog>
+
+<dialog id="data"><h2>Saved data</h2><p class="meta">Everything is saved on this device only, inside this browser. It is not shared with other people or devices. Backup files are optional: they are your own extra copy that you can upload again later.</p>
+  <div class="bar"><button id="backup" class="primary" hidden>Save backup</button><label class="btn">Restore backup<input id="restore" type="file" accept=".json" hidden></label></div>
+  <h2 style="margin-top:16px">Unread messages</h2>
+  <label class="chk" style="display:none"><input type="checkbox" id="readmode"> Once anyone marks a document as read, it is read for everyone</label>
+  <p class="meta">Switch this off if every person should have to read each document separately.</p>
+  <h2 style="margin-top:16px">PIN code</h2><p class="meta">People must enter this PIN before the register opens on their device. Share it only with people who should use the register.</p>
+  <label>New PIN (4 to 8 digits)<input id="pinnew" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+  <div class="bar"><button id="pinset">Set PIN</button><button id="pinoff" class="danger" hidden>Remove PIN</button></div><p class="meta" id="pinmsg" role="status"></p>
+  <p class="meta" id="bmsg" role="status"></p><div class="bar"><span class="grow"></span><button data-close>Close</button></div></dialog>
+
+<dialog id="ren"><h2>Rename texts</h2><p class="meta">Type a new name next to any text. Leave it empty to keep the original. Renamed texts show for everyone using the register.</p>
+  <div id="renlist"></div><div class="bar"><button id="renadd">Add another text</button></div><p id="renmsg" role="alert"></p>
+  <div class="bar"><span class="grow"></span><button data-close>Cancel</button><button class="primary" id="rensave">Save names</button></div></dialog>
+
+<dialog id="sec"><h2>Edit headings</h2><p class="meta">Each heading is a tab. Add your own (for example Fire safety or Pest control), rename one, or remove one that has no certificates.</p>
+  <div id="seclist"></div><div id="sechid" class="bar"></div><p id="secmsg" role="alert"></p>
+  <div class="bar"><button id="secadd">Add heading</button><span class="grow"></span><button data-close>Cancel</button><button class="primary" id="secsave">Save headings</button></div></dialog>
+
+<dialog id="detail"><div id="dbody"></div><div class="bar"><button id="dedit" class="primary">Edit</button><span class="grow"></span><button data-close>Close</button></div></dialog>
+
+<dialog id="viewer"><div id="vbody"></div><div class="bar"><span class="grow"></span><button data-close>Close</button></div></dialog>
+
+<script>
+/* Offline copy: everything is saved inside this browser only (IndexedDB). Not shared between people or devices. */
+(()=>{
+const open=new Promise((ok,no)=>{const q=indexedDB.open("compliance-register-v2",1);q.onupgradeneeded=()=>{q.result.createObjectStore("docs");q.result.createObjectStore("files")};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const run=async(st,mode,fn)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
+const docs=new Map(),subs=new Set();window.BLOBS={};
+const ready=(async()=>{
+  const [k,v]=await Promise.all([run("docs","readonly",s=>s.getAllKeys()),run("docs","readonly",s=>s.getAll())]);k.forEach((p,i)=>docs.set(p,v[i]));
+  const [fk,fv]=await Promise.all([run("files","readonly",s=>s.getAllKeys()),run("files","readonly",s=>s.getAll())]);fk.forEach((id,i)=>BLOBS[id]=URL.createObjectURL(fv[i]));
+})();
+const fire=()=>subs.forEach(f=>f());
+const dref=p=>({
+  set:async d=>{await ready;const v=JSON.parse(JSON.stringify(d));await run("docs","readwrite",s=>s.put(v,p));docs.set(p,v);fire()},
+  delete:async()=>{await ready;await run("docs","readwrite",s=>s.delete(p));docs.delete(p);fire()},
+  onSnapshot:cb=>{const f=()=>cb({exists:docs.has(p),id:p.split("/").pop(),data:()=>docs.get(p),metadata:{fromCache:false}});subs.add(f);ready.then(f);return()=>subs.delete(f)}});
+const db={doc:dref,collection:n=>({doc:id=>dref(n+"/"+id),
+  onSnapshot:cb=>{const f=()=>cb({docs:[...docs].filter(([p])=>p.startsWith(n+"/")&&p.split("/").length===2).map(([p,d])=>({id:p.split("/")[1],data:()=>d})),metadata:{fromCache:false}});subs.add(f);ready.then(f);return()=>subs.delete(f)}})};
+const assets={
+  upload:async b=>{await ready;const id=Date.now().toString(36)+Math.random().toString(36).slice(2);await run("files","readwrite",s=>s.put(b,id));BLOBS[id]=URL.createObjectURL(b);return {id}},
+  delete:async id=>{await ready;await run("files","readwrite",s=>s.delete(id));delete BLOBS[id]}};
+const downloads={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove()}};
+const user={isOwner:async()=>true,canEdit:async()=>true};
+window.claude={use:async n=>({db,assets,downloads,user})[n]||null};
+navigator.storage?.persist?.();
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" defer></script>
+<script>
+const TYPES={};
+const DEFAULTS={halal:["Halal","Vendor name","Products received"],medical:["Medical","Employee name","Employee ID / designation",1],l1:["Training L1","Employee name","Employee ID / designation",1],l2:["Training L2","Employee name","Employee ID / designation",1],other:["Other documents","Document name (e.g. food licence, pest control)","Details"],licence:["Licensing","Licence name (e.g. food licence, trade licence)","Details",0,{issuer:"Issuing body",issue:"Issue date",branch:"Branch / location",lite:1}]};
+const STATUS={expired:"Expired",soon:"Expiring soon",missing:"Required",nodate:"No expiry date",valid:"Valid"};
+const ORDER=["expired","missing","soon","nodate","valid"];
+const FIELDS=["type","title","licence","name","item","branch","issuer","certNo","issue","expiry","notes"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const nice=s=>s?new Date(s+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let records=[],tab="all",filter="",days=30,db=null,assets=null,downloads=null,demo=false,ready=false;
+try{days=Number(localStorage.getItem("days"))||30}catch(e){}
+
+function daysLeft(r){return Math.round((new Date(r.expiry+"T00:00")-new Date(iso(new Date())+"T00:00"))/864e5)}
+function status(r){
+  if(!r.expiry)return (r.files?.length||r.certNo)?"nodate":"missing";
+  const d=daysLeft(r);return d<0?"expired":d<=days?"soon":"valid";
+}
+function when(r){
+  if(!r.expiry)return "";
+  const d=daysLeft(r);
+  return "Expires "+nice(r.expiry)+(d<0?` (${-d} days ago)`:d===0?" (today)":d<=days?` (in ${d} days)`:"");
+}
+const url=f=>f.url||(window.BLOBS&&BLOBS[f.id])||"/_blob/"+f.id;
+
+function visible(){
+  const q=$("q").value.trim().toLowerCase();
+  return records.filter(r=>q
+    ?[r.name,r.title,r.licence,r.item,r.branch,r.issuer,r.certNo,r.notes,Object.values(r.x||{}).join(" "),TYPES[r.type]?.label].join(" ").toLowerCase().includes(q)
+    :(tab==="all"||tab==="staff"||r.type===tab));
+}
+
+function render(){
+  if(!ready||(db&&!demo&&(lockAt===null||pinDoc===undefined)))return;
+  if(pinLocked()){$("tabs").innerHTML="";$("q").hidden=true;$("lockinfo").textContent="";$("main").innerHTML=`<div class="empty"><h2>Register locked</h2><p>Enter the PIN code to open it.</p><button data-pinopen>Enter PIN</button></div>`;return}
+  $("q").hidden=false;
+  const un=records.filter(isUnread).sort((a,b)=>b.updatedAt-a.updatedAt),ub=$("unread");
+  ub.hidden=!un.length;
+  if(un.length)ub.innerHTML=`<strong>${un.length} unread document${un.length>1?"s":""}</strong>${un.slice(0,3).map(r=>`<div>${unreadKind(r)}: ${esc(r.name)} (${esc(TYPES[r.type]?.label||"")}) by ${esc(r.updatedBy||"")}, ${stamp(r.updatedAt)}</div>`).join("")}${un.length>3?`<div class="meta">and ${un.length-3} more</div>`:""}<div class="bar"><button class="primary" data-act="shownew">Show unread</button><button data-act="readall">Mark all read</button></div>`;
+  window.__bt=window.__bt||document.title;document.title=(un.length?`(${un.length}) `:"")+window.__bt;
+  const left=lockAt===null?0:Math.max(0,Math.ceil(10-(Date.now()-lockAt)/864e5));
+  $("lockinfo").textContent=false?`Saved data stays visible for ${left} more day${left===1?"":"s"}${left<=3?". Save a backup now":""}. After that, upload a backup file to show it again.`:"";
+  if(!demo&&db&&isLocked()){
+    $("tabs").innerHTML="";$("q").hidden=true;
+    $("main").innerHTML=`<div class="empty"><h2>Backup file needed</h2><p>Saved data stays hidden after 10 days. Upload your backup file (.json) to show it again for another 10 days.</p><label class="btn">Upload backup file<input id="restore2" type="file" accept=".json" hidden></label></div>`;
+    return;
+  }
+  $("q").hidden=false;
+  const q=$("q").value.trim();
+  $("tabs").innerHTML=[["all","Overview"],...Object.entries(TYPES).map(([k,v])=>[k,v.label]),...(staffKeys().length?[["staff","Staff checklist"]]:[])]
+    .map(([k,l])=>`<button data-tab="${k}" aria-pressed="${!q&&tab===k}">${l}${nb(k)}</button>`).join("");
+  const list=visible(),nu=unreadCount();
+  const counts={};list.forEach(r=>{const s=status(r);counts[s]=(counts[s]||0)+1});
+  let h="";
+  if(tab!=="staff"||q){
+    h+=`<div class="filters">`+ORDER.filter(s=>s!=="nodate"||counts.nodate).map(s=>
+      `<button data-filter="${s}" aria-pressed="${filter===s}" style="--c:var(--${s==="expired"?"bad":s==="soon"?"warn":s==="valid"?"ok":"req"})"><b>${counts[s]||0}</b>${STATUS[s]}</button>`).join("")+`</div>`;
+  }
+  h+=`<div class="bar"><button class="primary" data-act="add">Add certificate</button><button data-act="upload">Upload Excel</button><button data-act="sections">Edit headings</button><button data-act="rename">Rename texts</button>${nu?`<button data-filter="new" aria-pressed="${filter==="new"}">New (${nu})</button><button data-act="readall">Mark all read</button>`:""}<button data-act="import">Paste rows</button>${downloads?'<button data-act="export">Download report</button>':""}<span class="grow"></span><label class="meta" for="days">Warn before</label><select id="days">${[15,30,60,90].map(n=>`<option value="${n}" ${n===days?"selected":""}>${n} days</option>`).join("")}</select></div>`;
+
+  if(tab==="staff"&&!q)h+=staffTable();
+  else{
+    let rows=list.filter(r=>!filter||(filter==="new"?isUnread(r):status(r)===filter))
+      .sort((a,b)=>ORDER.indexOf(status(a))-ORDER.indexOf(status(b))||(a.expiry||"").localeCompare(b.expiry||"")||a.name.localeCompare(b.name));
+    if(!records.length)h+=`<div class="empty"><h2>No certificates yet</h2><p>Add your first vendor or staff certificate. To record one you are still waiting for, save it without an expiry date, certificate number or picture, and it shows as Required.</p><button data-act="demo">See an example</button></div>`;
+    else if(!rows.length)h+=`<div class="empty">Nothing matches this ${q?"search":"view"}.</div>`;
+    else h+="<ul>"+rows.map(r=>{const s=status(r);return `<li class="${isUnread(r)?"unread":""}">
+      <div class="info" data-open="${esc(r.id)}" tabindex="0"><strong>${esc(r.name)}</strong>${r.title?`<div>${esc(r.title)}</div>`:""}
+      <div>${TYPES[r.type]?.lab&&r.item?esc(TYPES[r.type].item)+": ":""}${esc(r.item)}</div>
+      <div class="meta">${[TYPES[r.type]?.label,r.licence&&"Licensing: "+r.licence,r.branch,r.issuer&&(TYPES[r.type]?.issuer?TYPES[r.type].issuer+": ":"")+r.issuer,r.certNo&&"No. "+r.certNo,r.issue&&(TYPES[r.type]?.issue||"Issued")+": "+nice(r.issue),...(TYPES[r.type]?.extra||[]).map(b=>r.x&&r.x[b.id]&&b.label+": "+r.x[b.id]),when(r)].filter(Boolean).map(esc).join(" · ")}</div>
+      ${r.notes?`<div class="meta">${esc(r.notes)}</div>`:""}
+      ${byline(r)}</div>
+      <div class="thumbs">${(r.files||[]).map((f,i)=>`<button data-view="${esc(r.id)}" data-i="${i}" aria-label="View ${esc(f.name)}">${f.type.startsWith("image/")?`<img src="${esc(url(f))}" alt="">`:"PDF"}</button>`).join("")}</div>
+      ${isUnread(r)?`<span class="chip new">${unreadKind(r)}</span>`:""}<span class="chip ${s}">${STATUS[s]}</span>
+      ${r.type==="halal"&&s!=="valid"?`<button data-remind="${esc(r.id)}">Copy reminder</button>`:""}
+      <button data-detail="${esc(r.id)}">Details</button><button data-edit="${esc(r.id)}">Edit</button></li>`}).join("")+"</ul>";
+  }
+  $("main").innerHTML=h;
+}
+
+function staffTable(){
+  const people=new Map();
+  records.filter(r=>TYPES[r.type]?.staff).forEach(r=>{
+    const k=r.name.trim().toLowerCase()+"|"+(r.branch||"").trim().toLowerCase();
+    if(!people.has(k))people.set(k,{name:r.name,branch:r.branch||"",c:{}});
+    const p=people.get(k),old=p.c[r.type];
+    if(!old||(r.expiry||"")>(old.expiry||""))p.c[r.type]=r;
+  });
+  if(!people.size)return `<div class="empty">Add a medical or training certificate and each employee appears here with what they still need.</div>`;
+  return `<div class="scroll"><table><tr><th>Employee</th>${staffKeys().map(k=>`<th>${esc(TYPES[k].label)}</th>`).join("")}</tr>`+
+  [...people.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<tr><td>${esc(p.name)}<div class="meta">${esc(p.branch)}</div></td>`+
+  staffKeys().map(t=>{const r=p.c[t],s=r?status(r):"missing";
+    return `<td><button class="${s}" ${r?`data-edit="${esc(r.id)}"`:`data-new="${t}" data-name="${esc(p.name)}" data-branch="${esc(p.branch)}"`}>${STATUS[s]}</button></td>`}).join("")+"</tr>").join("")+"</table></div>";
+}
+
+/* storage */
+async function put(r){
+  const {id}=r,old=records.find(x=>x.id===id),now=Date.now();
+  if(!demo){
+    if(!db)throw new Error("Saving is not available in this view.");
+    if(!me)throw new Error("Enter your name first.");
+    r={...r,updatedAt:now,updatedBy:me};
+    if(!old)Object.assign(r,{createdAt:now,createdBy:me});
+    else if(old.createdAt)Object.assign(r,{createdAt:old.createdAt,createdBy:old.createdBy});
+    const {id:_,...data}=r;await db.collection("records").doc(id).set(data);
+  }
+  const i=records.findIndex(x=>x.id===id);
+  if(i<0)records.push(r);else records[i]=r;
+}
+async function dropFiles(files){for(const f of files){if(f.id&&assets&&!demo){try{await assets.delete(f.id)}catch(e){}}}}
+
+async function shrink(file){
+  if(!file.type.startsWith("image/"))return file;
+  try{
+    const bmp=await createImageBitmap(file),k=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas");c.width=bmp.width*k;c.height=bmp.height*k;
+    const g=c.getContext("2d");g.fillStyle="white";g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(res=>c.toBlob(b=>res(b||file),"image/jpeg",.85));
+  }catch(e){return file}
+}
+
+/* form */
+let current=null,kept=[],armed=false;
+const fillTypes=()=>{$("f-type").innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join("")};
+function labels(){const t=TYPES[$("f-type").value];$("l-name").textContent=t.name;$("l-item").textContent=t.item;$("l-issuer").textContent=t.issuer||"Issued by";$("l-certNo").textContent=t.certNo||"Certificate no.";$("l-issue").textContent=t.issue||"Issue date";$("l-branch").textContent=t.branch||"Branch / location";$("l-expiry").textContent=t.expiry||"Expiry date";const hs=hidOf(t);BUILTIN.forEach(([k])=>{const e=$("f-"+k);e.closest("label").style.display=hs.includes(k)?"none":"";if(hs.includes(k))e.value=""});xboxes()}
+function xboxes(){
+  const t=TYPES[$("f-type").value]||{},old={};
+  $("xbox").querySelectorAll("[data-x]").forEach(i=>old[i.dataset.x]=i.value);
+  const src=Object.keys(old).length?old:(current&&current.x)||{};
+  $("xbox").innerHTML=(t.extra||[]).map(b=>b.kind==="file"?`<div style="grid-column:1/-1"><label>${esc(b.label)}<input type="file" data-xfile="${esc(b.id)}" accept="image/*,application/pdf" multiple ${!assets&&!demo?"disabled":""}></label><div data-xlist="${esc(b.id)}"></div></div>`:`<label>${esc(b.label)}<input data-x="${esc(b.id)}" type="${b.kind==="date"?"date":b.kind==="number"?"number":"text"}" maxlength="200" value="${esc(src[b.id]||"")}"></label>`).join("");
+  filelist();
+}
+const BUILTIN=[["title","Title"],["licence","Licensing tag"],["item","Details"],["branch","Branch / location"],["issuer","Issued by"],["certNo","Certificate no."],["issue","Issue date"],["expiry","Expiry date"],["notes","Notes"],["file","Picture or PDF"]];
+const LITE_HIDE=["title","licence","item","certNo","notes"];
+const hidOf=t=>[...new Set([...(t.lite?LITE_HIDE:[]),...(t.hide||[])])];
+function filelist(){
+  const own=f=>f.box&&(TYPES[$("f-type").value]?.extra||[]).some(b=>b.id===f.box&&b.kind==="file");
+  const row=(f,i)=>`<div class="bar"><span class="meta grow">${esc(f.name)}</span><button type="button" data-unfile="${i}">Remove</button></div>`;
+  $("filelist").innerHTML=kept.map((f,i)=>own(f)?"":row(f,i)).join("");
+  document.querySelectorAll("[data-xlist]").forEach(el=>el.innerHTML=kept.map((f,i)=>f.box===el.dataset.xlist?row(f,i):"").join(""));
+}
+function openForm(r,preset){
+  current=r;armed=false;kept=[...(r?.files||[])];
+  const v=r||{type:TYPES[tab]?tab:Object.keys(TYPES)[0],...preset};
+  $("form").reset();$("xbox").innerHTML="";
+  FIELDS.forEach(k=>$("f-"+k).value=v[k]||"");
+  $("etitle").textContent=r?"Edit certificate":"Add certificate";
+  $("del").hidden=!r;$("del").textContent="Delete";$("msg").textContent="";
+  $("f-file").disabled=!assets&&!demo;
+  $("licopts").innerHTML=[...new Set(["Halal","Medical",...records.map(x=>x.licence).filter(Boolean)])].map(v=>`<option value="${esc(v)}">`).join("");
+  labels();filelist();$("edit").showModal();if(r)markSeen([r]);
+}
+$("f-type").onchange=labels;
+$("form").onsubmit=async e=>{
+  e.preventDefault();
+  const r={id:current?.id||uid()};
+  FIELDS.forEach(k=>r[k]=$("f-"+k).value.trim());
+  r.x={};$("xbox").querySelectorAll("[data-x]").forEach(i=>{if(i.value.trim())r.x[i.dataset.x]=i.value.trim()});
+  if(!r.name){$("msg").textContent="Enter a name before saving.";return}
+  $("save").disabled=true;$("msg").textContent="";
+  const added=[];
+  try{
+    for(const file of $("f-file").files){
+      const blob=await shrink(file);
+      if(demo)added.push({url:URL.createObjectURL(blob),name:file.name,type:blob.type});
+      else{const a=await assets.upload(blob);added.push({id:a.id,name:file.name,type:blob.type})}
+    }
+    for(const inp of $("xbox").querySelectorAll("[data-xfile]"))for(const file of inp.files){
+      const blob=await shrink(file);
+      if(demo)added.push({url:URL.createObjectURL(blob),name:file.name,type:blob.type,box:inp.dataset.xfile});
+      else{const a=await assets.upload(blob);added.push({id:a.id,name:file.name,type:blob.type,box:inp.dataset.xfile})}
+    }
+    r.files=[...kept,...added];
+    const gone=(current?.files||[]).filter(f=>!kept.includes(f));
+    await put(r);await dropFiles(gone);
+    $("edit").close();render();
+  }catch(err){await dropFiles(added);$("msg").textContent="Not saved. "+(err.message||"Please try again.")}
+  $("save").disabled=false;
+};
+$("del").onclick=async()=>{
+  if(!armed){armed=true;$("del").textContent="Tap again to delete";return}
+  try{
+    if(!demo)await db.collection("records").doc(current.id).delete();
+    await dropFiles(current.files||[]);
+    records=records.filter(x=>x.id!==current.id);$("edit").close();render();
+  }catch(err){$("msg").textContent="Not deleted. "+(err.message||"Please try again.")}
+};
+
+/* import */
+function parseDate(s){
+  s=(s||"").trim();if(!s)return "";
+  let y,m,d,x;
+  if(x=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))[,y,m,d]=x;
+  else if(x=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))[,d,m,y]=x;
+  else if(x=s.match(/^(\d{1,2})[ \-]([A-Za-z]{3})[A-Za-z]*[ \-](\d{4}|\d{2})$/)){d=x[1];m="janfebmaraprmayjunjulaugsepoctnovdec".indexOf(x[2].toLowerCase())/3+1;y=x[3].length===2?"20"+x[3]:x[3]}
+  else return null;
+  const t=new Date(+y,m-1,+d);
+  return Number.isInteger(+m)&&t.getMonth()===m-1&&t.getDate()===+d?iso(t):null;
+}
+let impType="halal";
+function openImport(){
+  impType=TYPES[tab]?tab:Object.keys(TYPES)[0];const t=TYPES[impType];
+  $("imphelp").textContent=`Rows go into ${t.label}. To load another section, open its tab first. Copy these columns from Excel in this order and paste them below, without the heading row: ${t.name}, ${t.item}, Branch, Issued by, Certificate no., Issue date, Expiry date. Write dates as day/month/year.`;
+  $("imptext").value="";$("impmsg").textContent="";$("imp").showModal();
+}
+$("impgo").onclick=async()=>{
+  const bad=[];let n=0;$("impgo").disabled=true;
+  for(const line of $("imptext").value.split("\n").filter(l=>l.trim())){
+    const [name,item,branch,issuer,certNo,a,b]=line.split("\t").map(s=>s.trim());
+    const issue=parseDate(a),expiry=parseDate(b);
+    if(!name||issue===null||expiry===null){bad.push(line);continue}
+    try{await put({id:uid(),type:impType,name,item:item||"",branch:branch||"",issuer:issuer||"",certNo:certNo||"",issue,expiry,notes:"",files:[]});n++}
+    catch(e){bad.push(line)}
+    $("impmsg").textContent=`Added ${n}…`;
+  }
+  $("imptext").value=bad.join("\n");
+  $("impmsg").textContent=`Added ${n}.`+(bad.length?` ${bad.length} not added and left in the box. Check the name and dates.`:"");
+  $("impgo").disabled=false;render();
+};
+
+/* excel upload */
+const COLS=[["name","Name",["vendorname","vendor","suppliername","supplier","employeename","staffname","employee","documentname","companyname","name"]],
+["item","Products / ID",["productsreceived","productsdetails","products","productname","product","items","item","designation","employeeid","empid","position","details"]],
+["branch","Branch",["branch","branchname","location","outlet","site"]],
+["issuer","Issued by",["issuedby","issuer","certifyingbody","certificationbody","authority","institute","laboratory","lab"]],
+["certNo","Certificate no.",["certificateno","certificatenumber","certno","certificate"]],
+["issue","Issue date",["issuedate","dateofissue","issuedon","trainingdate","testdate","validfrom"]],
+["expiry","Expiry date",["expirydate","expiry","expirationdate","dateofexpiry","expireson","validtill","validuntil","validupto","validity"]],
+["notes","Notes",["notes","remarks","comments"]],
+["type","Section (optional)",["section","certificatetype","type","category"]]];
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+function guessType(s){
+  const t=norm(s);
+  for(const [k,v] of Object.entries(TYPES))if(norm(v.label)&&t.includes(norm(v.label)))return k;
+  if(/halal|vendor|supplier/.test(t))return "halal";
+  if(/medical|health/.test(t))return "medical";
+  if(/level2|l2/.test(t))return "l2";
+  if(/level1|l1/.test(t))return "l1";
+  if(/licen/.test(t)&&TYPES.licence)return "licence";
+  if(/other|licen|pest|water/.test(t))return "other";
+  return "";
+}
+function cellValue(v){
+  if(v==null)return "";
+  if(v instanceof Date)return v;
+  if(typeof v==="object"){
+    if(v.richText)return v.richText.map(x=>x.text).join("").trim();
+    if("text" in v)return cellValue(v.text);
+    return cellValue(v.result);
+  }
+  return typeof v==="string"?v.trim():v;
+}
+/* pictures inside the Excel sheet: matched to the row they sit on */
+const picCount=s=>Object.values(s.imgs||{}).reduce((a,b)=>a+b.length,0);
+function sheetImages(wb,ws){
+  const by={};let list=[];
+  try{list=ws.getImages()||[]}catch(e){}
+  for(const im of list){
+    try{
+      const m=wb.getImage(im.imageId);if(!m||!m.buffer)continue;
+      const ext=String(m.extension||"").toLowerCase().replace("jpg","jpeg");
+      if(!/^(png|jpeg|gif|webp|bmp)$/.test(ext))continue;
+      const tl=im.range.tl,br=im.range.br,a=tl.nativeRow??Math.floor(tl.row),b=br?(br.nativeRow??Math.floor(br.row)):a;
+      const row=Math.floor((a+b)/2)+1;
+      const u=new Uint8Array(m.buffer);let h=2166136261;
+      for(let i=0;i<u.length;i+=Math.max(1,u.length>>>14))h=Math.imul(h^u[i],16777619)>>>0;
+      h=u.length+"-"+h.toString(36);
+      (by[row]=by[row]||[]).push({blob:new Blob([u],{type:"image/"+ext}),h});
+    }catch(e){}
+  }
+  return by;
+}
+function xlDate(v){
+  if(v instanceof Date)return isNaN(v)?null:v.toISOString().slice(0,10);
+  if(typeof v==="number")return v>20000&&v<80000?new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10):null;
+  const t=String(v).trim();
+  return /^(|-+|n\/?a|nil|none|pending|required|missing|not (available|received|present))$/i.test(t)?"":parseDate(t);
+}
+function parseCsv(text){
+  const rows=[[]];let cur="",q=false;
+  text=text.replace(/^﻿/,"");
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===","){rows[rows.length-1].push(cur.trim());cur=""}
+    else if(c==="\n"){rows[rows.length-1].push(cur.trim());cur="";rows.push([])}
+    else if(c!=="\r")cur+=c;
+  }
+  rows[rows.length-1].push(cur.trim());
+  return rows;
+}
+function readSheet(title,rows){
+  rows=rows.map((r,i)=>({n:i+1,c:Array.from(r,v=>v??"")})).filter(r=>r.c.some(v=>v!==""));
+  if(rows.length<2)return null;
+  const match=r=>{const map={},used=new Set();
+    for(const [key,,names] of COLS)for(const a of names){
+      const i=r.c.findIndex((v,j)=>!used.has(j)&&norm(v)===a);
+      if(i>=0){map[key]=i;used.add(i);break}
+    }
+    return map};
+  let head=0,map={},best=-1;
+  rows.slice(0,15).forEach((r,i)=>{const m=match(r),score=Object.keys(m).length;if(score>best){best=score;head=i;map=m}});
+  return {title,map,headers:Array.from(rows[head].c,(v,i)=>String(v||"Column "+(i+1))),rows:rows.slice(head+1),type:guessType(title)||(TYPES[tab]?tab:Object.keys(TYPES)[0])};
+}
+let sheets=[];
+function showSheets(){
+  $("xlsheets").innerHTML=sheets.map((s,i)=>`<fieldset><legend>${esc(s.title)} (${s.rows.length} rows${picCount(s)?`, ${picCount(s)} pictures`:""})</legend>
+    <label>Add to section<select data-sheet="${i}" data-key="_type">${[["","Do not add this sheet"],...Object.entries(TYPES).map(([k,v])=>[k,v.label])].map(([k,l])=>`<option value="${k}" ${k===s.type?"selected":""}>${l}</option>`).join("")}</select></label>
+    <div class="two">${COLS.map(([key,label])=>`<label>${label}<select data-sheet="${i}" data-key="${key}"><option value="">Not in sheet</option>${s.headers.map((h,j)=>`<option value="${j}" ${s.map[key]===j?"selected":""}>${esc(h)}</option>`).join("")}</select></label>`).join("")}</div></fieldset>`).join("");
+  $("xlgo").disabled=!sheets.length;
+}
+$("xlsheets").onchange=e=>{
+  const {sheet,key}=e.target.dataset,s=sheets[sheet],v=e.target.value;
+  if(key==="_type")s.type=v;else if(v==="")delete s.map[key];else s.map[key]=+v;
+};
+$("xlfile").onchange=async()=>{
+  const file=$("xlfile").files[0];sheets=[];showSheets();$("xlmsg").textContent="";
+  if(!file)return;
+  try{
+    if(/\.csv$/i.test(file.name))sheets=[readSheet(file.name.replace(/\.csv$/i,""),parseCsv(await file.text()))];
+    else{
+      if(!window.ExcelJS)throw new Error("The Excel reader did not load. Check your internet and reload, or save the sheet as CSV.");
+      const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
+      sheets=wb.worksheets.map(ws=>{const rows=[];ws.eachRow({includeEmpty:true},(row,n)=>{rows[n-1]=Array.from(row.values||[]).slice(1).map(cellValue)});
+        const s=readSheet(ws.name,Array.from(rows,r=>r||[]));if(s)s.imgs=sheetImages(wb,ws);return s});
+    }
+    sheets=sheets.filter(Boolean);
+    showSheets();
+    const pics=sheets.reduce((a,s)=>a+picCount(s),0);
+    $("xlmsg").textContent=sheets.length?"Check the section and columns, then tap Add data."+(pics?`\n${pics} picture${pics>1?"s":""} found. Each one will be attached to the certificate in the row it sits on.`:""):"No rows found in this file.";
+  }catch(e){$("xlmsg").textContent="Could not read this file. Use .xlsx or .csv (save old .xls files as .xlsx). "+(e.message||"")}
+};
+function plan(existing){
+  const key=r=>[r.type,r.name,r.item,r.branch].map(x=>String(x||"").trim().toLowerCase()).join("|");
+  const out=[],bad=[],seen=new Set(),taken=new Set();let same=0;
+  for(const s of sheets){
+    if(!s.type)continue;
+    for(const row of s.rows){
+      const get=k=>s.map[k]===undefined?"":row.c[s.map[k]]??"";
+      const r={type:guessType(get("type"))||s.type};
+      ["name","item","branch","issuer","certNo","notes"].forEach(k=>{const v=get(k);r[k]=(v instanceof Date?xlDate(v):String(v)).trim()});
+      r.issue=xlDate(get("issue"));r.expiry=xlDate(get("expiry"));
+      const where=s.title+" row "+row.n;
+      const imgs=((s.imgs&&s.imgs[row.n])||[]).map((m,k)=>({...m,name:`${s.title} row ${row.n} picture ${k+1}.jpg`}));
+      if(!r.name){bad.push(where+": no name");continue}
+      if(r.issue===null||r.expiry===null){bad.push(where+": date not understood");continue}
+      const exact=JSON.stringify(r);
+      if(seen.has(exact)){same++;continue}
+      seen.add(exact);
+      const old=existing.find(x=>!taken.has(x.id)&&key(x)===key(r));
+      if(!old){out.push({isNew:true,r:{...r,id:uid(),files:[]},imgs});continue}
+      taken.add(old.id);
+      const merged={...old};
+      Object.entries(r).forEach(([k,v])=>{if(v)merged[k]=v});
+      const have=new Set((old.files||[]).map(f=>f.h).filter(Boolean)),fresh=imgs.filter(m=>!have.has(m.h));
+      if(Object.keys(r).some(k=>String(merged[k]||"")!==String(old[k]||""))||fresh.length)out.push({isNew:false,r:merged,imgs:fresh});else same++;
+    }
+  }
+  return {out,bad,same};
+}
+$("xlgo").onclick=async()=>{
+  if(sheets.some(s=>s.type&&s.map.name===undefined)){$("xlmsg").textContent="Choose the Name column for each sheet you want to add.";return}
+  const {out,bad,same}=plan([...records]);
+  $("xlgo").disabled=$("xlfile").disabled=true;
+  let added=0,updated=0,failed=0,pics=0,picFail=0;
+  for(const {isNew,r,imgs} of out){
+    let ok=false,up=[];
+    if(imgs&&imgs.length){
+      if(!assets&&!demo)picFail+=imgs.length;
+      else try{
+        for(const m of imgs){
+          const blob=await shrink(m.blob);
+          if(demo)up.push({url:URL.createObjectURL(blob),name:m.name,type:blob.type,h:m.h});
+          else{const a=await assets.upload(blob);up.push({id:a.id,name:m.name,type:blob.type,h:m.h})}
+        }
+      }catch(e){await dropFiles(up);picFail+=imgs.length;up=[]}
+    }
+    if(up.length)r.files=[...(r.files||[]),...up];
+    for(let t=0;t<3&&!ok;t++){
+      try{await put(r);ok=true}catch(e){await new Promise(res=>setTimeout(res,1000*(t+1)))}
+    }
+    if(!ok){failed++;await dropFiles(up)}else{pics+=up.length;if(isNew)added++;else updated++}
+    $("xlmsg").textContent=`Saving ${added+updated+failed} of ${out.length}…`;
+    if(failed>=5)break;
+  }
+  const left=out.length-added-updated;
+  $("xlmsg").textContent=`Added ${added}, updated ${updated}, unchanged ${same}.`+(pics||picFail?`\n${pics} picture${pics===1?"":"s"} attached.`+(picFail?` ${picFail} could not be attached. Upload the same file again to retry them.`:""):"")+
+    (left?`\n${left} not saved. Check your internet and upload the same file again.`:"")+
+    (bad.length?`\n${bad.length} rows skipped:\n`+bad.slice(0,10).join("\n")+(bad.length>10?"\n…":""):"");
+  $("xlfile").disabled=false;$("xlfile").value="";sheets=[];$("xlsheets").innerHTML="";render();
+};
+function openUpload(){
+  sheets=[];showSheets();$("xlfile").value="";$("xlmsg").textContent="";
+  $("xltemplate").hidden=!downloads;$("xl").showModal();
+}
+$("xltemplate").onclick=async()=>{
+  try{await downloads.save({filename:"compliance-template.csv",data:"﻿Section,Name,Products,Branch,Issued by,Certificate no,Issue date,Expiry date,Notes\r\n"})}catch(e){}
+};
+
+async function exportCsv(){
+  const cell=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[["Section","Licensing","Title","Name","Products / details","Branch","Issued by","Certificate no.","Issue date","Expiry date","Status","Attachments","Notes"],
+    ...visible().filter(r=>!filter||tab==="staff"||(filter==="new"?isUnread(r):status(r)===filter)).map(r=>[TYPES[r.type]?.label,r.licence,r.title,r.name,r.item,r.branch,r.issuer,r.certNo,r.issue,r.expiry,STATUS[status(r)],(r.files||[]).length,r.notes])];
+  try{await downloads.save({filename:"compliance-report-"+iso(new Date())+".csv",data:"﻿"+rows.map(r=>r.map(cell).join(",")).join("\r\n")})}catch(e){}
+}
+
+async function remind(r,btn){
+  const s=status(r);
+  const text=`Dear ${r.name},\n\n`+(s==="expired"?`Your Halal certificate expired on ${nice(r.expiry)}.`:s==="soon"?`Your Halal certificate expires on ${nice(r.expiry)}.`:`We do not have complete Halal certificate details on file for your company.`)+
+    (r.item?` Products: ${r.item}.`:"")+`\nPlease share a valid Halal certificate at the earliest.\n\nRegards,\nFood Safety Department`;
+  try{await navigator.clipboard.writeText(text);btn.textContent="Copied"}
+  catch(e){$("vbody").innerHTML=`<textarea rows="9" readonly>${esc(text)}</textarea>`;$("viewer").showModal()}
+}
+
+function example(){
+  const d=n=>{const t=new Date();t.setDate(t.getDate()+n);return iso(t)};
+  return [["halal","Example Poultry Supplier","Chicken breast, wings",-12],["halal","Example Sauce Company","Mayonnaise, chilli sauce",18],["halal","Example Bakery","Burger buns",220],["halal","Example Cheese Trader","Mozzarella",null],["medical","Example Employee A","Chef",9],["l1","Example Employee A","Chef",300]]
+    .map(([type,name,item,n],i)=>({id:"x"+i,type,name,item,branch:"Example Branch",expiry:n===null?"":d(n),certNo:n===null?"":"EX-"+(100+i),files:[]}));
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const d=b.dataset,find=id=>records.find(r=>r.id===id);
+  if("close" in d)b.closest("dialog").close();
+  else if(d.tab){tab=d.tab;filter="";$("q").value="";render()}
+  else if(d.filter){filter=filter===d.filter?"":d.filter;render()}
+  else if(d.act==="add")openForm(null);
+  else if(d.act==="import")openImport();
+  else if(d.act==="upload")openUpload();
+  else if(d.act==="export")exportCsv();
+  else if(d.act==="sections")openSections();
+  else if(d.act==="readall")markAll();
+  else if(d.act==="rename")openRename();
+  else if(d.act==="shownew"){tab="all";filter="new";$("q").value="";render()}
+  else if(d.act==="demo"){demo=true;records=example();note("Example data only. Nothing you do here is saved. Reload the page to return to your own register.");render()}
+  else if(d.edit)openForm(find(d.edit));
+  else if(d.new)openForm(null,{type:d.new,name:d.name,branch:d.branch});
+  else if(d.remind)remind(find(d.remind),b);
+  else if(d.unfile){kept.splice(+d.unfile,1);filelist()}
+  else if(d.detail)openDetail(d.detail);
+  else if(d.view){
+    markSeen([find(d.view)]);const f=find(d.view).files[+d.i];
+    $("vbody").innerHTML=f.type.startsWith("image/")?`<img src="${esc(url(f))}" alt="${esc(f.name)}">`:`<p>${esc(f.name)}</p><p><a class="btn" href="${esc(url(f))}" target="_blank" rel="noopener">Open PDF</a></p>`;
+    $("viewer").showModal();
+  }
+});
+let detailId="";
+function openDetail(id){
+  const r=records.find(x=>x.id===id);if(!r)return;
+  detailId=id;markSeen([r]);
+  const t=TYPES[r.type]||{},hs=hidOf(t),s=status(r),boxes=(t.extra||[]).filter(b=>b.kind==="file");
+  const row=(k,v)=>v?`<div class="drow"><span class="meta">${esc(k)}</span><div>${esc(v)}</div></div>`:"";
+  const fl=(r.files||[]).map((f,i)=>({f,i})),own=f=>f.box&&boxes.some(b=>b.id===f.box);
+  const thumbs=list=>`<div class="thumbs">${list.map(({f,i})=>`<button data-view="${esc(r.id)}" data-i="${i}" aria-label="View ${esc(f.name)}">${f.type.startsWith("image/")?`<img src="${esc(url(f))}" alt="">`:"PDF"}</button>`).join("")}</div>`;
+  let h=`<h2>${esc(r.name)}</h2><p><span class="chip ${s}">${esc(STATUS[s])}</span> ${esc(when(r))}</p>`;
+  h+=row("Section",t.label)+row(t.name||"Name",r.name);
+  [["title","Title",r.title],["licence","Licensing tag",r.licence],["item",t.item||"Details",r.item],["branch",t.branch||"Branch / location",r.branch],["issuer",t.issuer||"Issued by",r.issuer],["certNo",t.certNo||"Certificate no.",r.certNo],["issue",t.issue||"Issue date",r.issue&&nice(r.issue)],["expiry",t.expiry||"Expiry date",r.expiry&&nice(r.expiry)]].forEach(([k,l,v])=>{if(!hs.includes(k))h+=row(l,v)});
+  (t.extra||[]).forEach(b=>{if(b.kind!=="file"){const v=r.x&&r.x[b.id];h+=row(b.label,v&&b.kind==="date"?nice(v):v)}});
+  if(!hs.includes("notes")&&r.notes)h+=`<div class="drow"><span class="meta">Notes</span><div style="white-space:pre-wrap">${esc(r.notes)}</div></div>`;
+  const main=fl.filter(x=>!own(x.f));
+  if(main.length)h+=`<div class="drow"><span class="meta">Picture or PDF</span>${thumbs(main)}</div>`;
+  boxes.forEach(b=>{const l=fl.filter(x=>x.f.box===b.id);if(l.length)h+=`<div class="drow"><span class="meta">${esc(b.label)}</span>${thumbs(l)}</div>`});
+  h+=byline(r);
+  $("dbody").innerHTML=h;$("detail").showModal();
+}
+$("dedit").onclick=()=>{const r=records.find(x=>x.id===detailId);$("detail").close();if(r)openForm(r)};
+document.addEventListener("click",e=>{const i=e.target.closest(".info[data-open]");if(i&&!e.target.closest("button,a,input"))openDetail(i.dataset.open)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches&&e.target.matches(".info[data-open]"))openDetail(e.target.dataset.open)});
+document.addEventListener("change",e=>{if(e.target.id==="days"){days=+e.target.value;try{localStorage.setItem("days",days)}catch(_){}render()}});
+$("q").oninput=()=>{filter="";render()};
+function note(t){$("note").textContent=t;$("note").hidden=!t}
+
+/* shared headings, signed-in name, unread tracking */
+let lockAt=null;
+let sharedRead=false;
+let ren={};
+const RENAMABLE=["Compliance Register","Halal, medical and food safety training certificates","Overview","Staff checklist","Add certificate","Edit certificate","Upload Excel","Edit headings","Saved data","Download report","Expired","Expiring soon","Required","No expiry date","Valid","Notes","Certificate picture or PDF","Mark all read","Show unread"];
+const rnSrc=new WeakMap();let applying=false;
+function applyNames(){
+  applying=true;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){
+    const p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(p.tagName)||p.closest("#ren"))continue;
+    const src=rnSrc.has(n)?rnSrc.get(n):n.nodeValue,key=src.trim();if(!key)continue;
+    const to=ren[key];
+    if(to){if(!rnSrc.has(n))rnSrc.set(n,src);const v=src.replace(key,to);if(n.nodeValue!==v)n.nodeValue=v}
+    else if(rnSrc.has(n)&&n.nodeValue!==src)n.nodeValue=src;
+  }
+  applying=false;
+}
+new MutationObserver(()=>{if(!applying&&Object.keys(ren).length)applyNames()}).observe(document.body,{childList:true,subtree:true,characterData:true});
+const renRow=(a,b)=>`<div class="two"><label>Other text, exactly as shown<input data-xf maxlength="120" value="${esc(a)}"></label><label>New text<input data-xt maxlength="120" value="${esc(b)}"></label></div>`;
+function openRename(){
+  $("renlist").innerHTML=RENAMABLE.map(k=>`<label>${esc(k)}<input data-from="${esc(k)}" maxlength="120" placeholder="${esc(k)}" value="${esc(ren[k]||"")}"></label>`).join("")+Object.entries(ren).filter(([k])=>!RENAMABLE.includes(k)).map(([a,b])=>renRow(a,b)).join("");
+  $("renmsg").textContent="";$("ren").showModal();
+}
+$("renadd").onclick=()=>{$("renlist").insertAdjacentHTML("beforeend",renRow("",""));$("renlist").lastElementChild.querySelector("input").focus()};
+$("rensave").onclick=async()=>{
+  const pairs=[];
+  $("renlist").querySelectorAll("[data-from]").forEach(i=>{const v=i.value.trim();if(v&&v!==i.dataset.from)pairs.push({a:i.dataset.from,b:v})});
+  const ts=$("renlist").querySelectorAll("[data-xt]");
+  $("renlist").querySelectorAll("[data-xf]").forEach((i,k)=>{const a=i.value.trim(),b=ts[k].value.trim();if(a&&b&&a!==b)pairs.push({a,b})});
+  if(!db){$("renmsg").textContent="Saving is not available in this view.";return}
+  try{await db.doc("meta/names").set({pairs,by:me});$("ren").close()}catch(e){$("renmsg").textContent="Not saved. Please try again."}
+};let pinDoc,okHash="",nameDone=false,savedName="";
+const pinLocked=()=>!demo&&!!pinDoc&&okHash!==pinDoc.hash;
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const remember=h=>{okHash=h};
+/* every time the page opens: PIN first, then name, then the register */
+function gate(){
+  if(pinLocked()){if($("login").open)$("login").close();if(!$("pin").open)$("pin").showModal();return}
+  if($("pin").open)$("pin").close();
+  if(!nameDone&&!$("login").open)askName();
+}
+$("pin").oncancel=e=>e.preventDefault();
+$("readmode").onchange=async e=>{try{await db.doc("meta/readmode").set({shared:e.target.checked,by:me})}catch(err){e.target.checked=!e.target.checked}};
+document.addEventListener("click",e=>{if(e.target.closest("[data-pinopen]")&&!$("pin").open)$("pin").showModal()});
+$("pform").onsubmit=async e=>{
+  e.preventDefault();
+  if(!pinDoc)return;
+  const h=await sha(pinDoc.salt+$("pinin").value.trim());
+  if(h===pinDoc.hash){remember(h);$("pinin").value="";$("pinerr").textContent="";$("pin").close();gate();render()}
+  else $("pinerr").textContent="Wrong PIN. Try again.";
+};
+$("pinset").onclick=async()=>{
+  const p=$("pinnew").value.trim();
+  if(!/^\d{4,8}$/.test(p)){$("pinmsg").textContent="Use 4 to 8 digits.";return}
+  try{const salt=uid(),hash=await sha(salt+p);await db.doc("meta/pin").set({salt,hash,by:me});remember(hash);$("pinnew").value="";$("pinmsg").textContent="PIN saved. Everyone else will be asked for it."}
+  catch(err){$("pinmsg").textContent="Not saved. Please try again."}
+};
+/* forgot PIN: only the owner of the register (checked by Claude sign-in) can set a new one; others are pointed to the owner's email */
+const OWNER_MAIL="malikrashidrasool72@gmail.com";
+$("pinforgot").onclick=async()=>{
+  const box=$("forgot");box.hidden=false;box.innerHTML=`<p class="meta">Checking…</p>`;
+  let owner=false;
+  try{const u=await window.claude?.use?.("user");owner=!!(u&&await u.isOwner())}catch(e){}
+  if(owner){
+    box.innerHTML=`<p class="meta">You are signed in as the owner of this register. Choose a new PIN (4 to 8 digits).</p><label>New PIN<input id="rpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><button type="button" class="primary" id="rgo">Reset PIN</button><div id="rmsg" class="meta" role="alert"></div>`;
+    $("rgo").onclick=async()=>{
+      const p=$("rpin").value.trim();
+      if(!/^\d{4,8}$/.test(p)){$("rmsg").textContent="Use 4 to 8 digits.";return}
+      if(!db){$("rmsg").textContent="Saving is not available in this view.";return}
+      try{
+        const salt=uid(),hash=await sha(salt+p);
+        await db.doc("meta/pin").set({salt,hash,by:me||"owner"});
+        pinDoc={salt,hash,by:me||"owner"};remember(hash);
+        box.hidden=true;box.innerHTML="";$("pinin").value="";$("pinerr").textContent="";$("pin").close();gate();render();
+      }catch(err){$("rmsg").textContent="Not saved. Please try again."}
+    };
+  }else{
+    box.innerHTML=`<p class="meta">For safety, only the owner of this register can reset the PIN, and this page cannot send emails by itself. Send the owner a request and they will set a new PIN for you.</p><a class="btn" href="mailto:${OWNER_MAIL}?subject=${encodeURIComponent("Compliance Register: PIN reset request")}">Email the owner</a>`;
+  }
+};
+$("pinoff").onclick=async()=>{try{await db.doc("meta/pin").delete();$("pinmsg").textContent="PIN removed. The register opens without a PIN."}catch(err){$("pinmsg").textContent="Not removed. Please try again."}};
+const isLocked=()=>false;
+let secDocs={},me="",seen=null,seenKey="",unSeen=null,seenTimer=null,draft=[],gone=[];
+const staffKeys=()=>Object.keys(TYPES).filter(k=>TYPES[k].staff);
+function buildTypes(){
+  const all={};
+  Object.entries(DEFAULTS).forEach(([k,[label,name,item,staff,x]],i)=>all[k]={label,name,item,staff:!!staff,order:i,...x});
+  Object.entries(secDocs).forEach(([k,d])=>all[k]={...(all[k]||{}),...d});
+  for(const k in TYPES)delete TYPES[k];
+  Object.entries(all).filter(([,v])=>!v.hidden&&v.label).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).forEach(([k,v])=>TYPES[k]=v);
+  if(tab!=="all"&&!TYPES[tab]&&!(tab==="staff"&&staffKeys().length)&&tab!=="activity")tab="all";
+  fillTypes();
+}
+const stamp=t=>new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+function byline(r){
+  const a=[r.createdBy&&`Added by ${r.createdBy}, ${stamp(r.createdAt)}`,r.updatedAt>r.createdAt+60000&&r.updatedBy&&`Last edited by ${r.updatedBy}, ${stamp(r.updatedAt)}`].filter(Boolean);
+  return a.length?`<div class="meta">${a.map(esc).join(" · ")}</div>`:"";
+}
+const baseOf=r=>seen.ids[r.id]??seen.base;
+const isUnread=r=>!!(!demo&&seen&&r.updatedAt>baseOf(r)&&String(r.updatedBy||"").toLowerCase()!==me.toLowerCase());
+const unreadKind=r=>r.createdAt>baseOf(r)?"New":"Updated";
+const unreadCount=list=>(list||records).filter(isUnread).length;
+const nb=k=>{const n=k==="all"?unreadCount():k==="staff"?0:unreadCount(records.filter(r=>r.type===k));return n?`<span class="badge">${n}</span>`:""};
+function saveSeen(){
+  if(!seen||!db)return;
+  const k=seenKey,v={name:me,base:seen.base,ids:{...seen.ids}};
+  db.doc("seen/"+k).set(v).catch(()=>{});
+}
+function markSeen(rs){
+  if(!seen)return;let ch=false;
+  for(const r of rs)if(isUnread(r)){seen.ids[r.id]=r.updatedAt;ch=true}
+  if(ch){render();saveSeen()}
+}
+function markAll(){
+  seen.base=Math.max(Date.now(),...records.map(r=>r.updatedAt||0));seen.ids={};render();saveSeen(1);
+}
+function watchSeen(){
+  if(unSeen)unSeen();seen=null;
+  seenKey=sharedRead?"_all":[...me.toLowerCase()].map(c=>c.codePointAt(0).toString(36)).join("-");
+  unSeen=db.doc("seen/"+seenKey).onSnapshot(s=>{
+    if(seenTimer)return;
+    if(s.exists){const d=s.data();seen={base:d.base||0,ids:{...(d.ids||{})}}}
+    else if(!s.metadata.fromCache){seen={base:0,ids:{}};saveSeen(1)}
+    render();
+  },()=>{});
+}
+function setMe(n){
+  me=n;try{localStorage.setItem("reg-user",n)}catch(e){}
+  $("who").textContent="Signed in as "+n;if(db)watchSeen();render();
+}
+function askName(){$("lname").value=me||savedName;$("login").showModal();$("lname").focus()}
+$("login").oncancel=e=>e.preventDefault();
+$("lform").onsubmit=e=>{e.preventDefault();const n=$("lname").value.trim().slice(0,30);if(!n)return;nameDone=true;setMe(n);$("login").close()};
+$("switch").onclick=askName;$("datab").onclick=()=>{$("bmsg").textContent="";$("data").showModal()};
+
+/* headings */
+function openSections(){
+  draft=Object.entries(TYPES).map(([k,v])=>({key:k,label:v.label,name:v.name,item:v.item,staff:!!v.staff,issuer:v.issuer||"",certNo:v.certNo||"",issue:v.issue||"",expiry:v.expiry||"",branch:v.branch||"",lab:v.lab,lite:v.lite,hide:hidOf(v),extra:(v.extra||[]).map(x=>({...x}))}));gone=[];
+  $("secmsg").textContent="";drawSections();$("sec").showModal();
+}
+function drawSections(){
+  $("seclist").innerHTML=draft.map((d,i)=>`<fieldset class="secrow"><label>Heading name<input data-i="${i}" data-f="label" maxlength="40" value="${esc(d.label)}"></label>
+    <div class="two"><label>Name box says<input data-i="${i}" data-f="name" maxlength="80" value="${esc(d.name)}"></label><label>Details box says<input data-i="${i}" data-f="item" maxlength="80" value="${esc(d.item)}"></label></div>
+    <div class="meta">Wording of the other boxes in the form (leave empty for the standard wording)</div>
+    <div class="two"><label>Branch box<input data-i="${i}" data-f="branch" maxlength="60" placeholder="Branch / location" value="${esc(d.branch)}"></label><label>Issuer box<input data-i="${i}" data-f="issuer" maxlength="60" placeholder="Issued by" value="${esc(d.issuer)}"></label><label>Number box<input data-i="${i}" data-f="certNo" maxlength="60" placeholder="Certificate no." value="${esc(d.certNo)}"></label><label>Start date box<input data-i="${i}" data-f="issue" maxlength="60" placeholder="Issue date" value="${esc(d.issue)}"></label><label>Expiry date box<input data-i="${i}" data-f="expiry" maxlength="60" placeholder="Expiry date" value="${esc(d.expiry)}"></label></div>
+    <label class="chk"><input type="checkbox" data-i="${i}" data-f="staff" ${d.staff?"checked":""}> Show in the Staff checklist</label>
+    <div class="meta">Boxes in the form. Untick a box to remove it from this heading (the name box always stays).</div>
+    <div class="two">${BUILTIN.map(([k,n])=>`<label class="chk"><input type="checkbox" data-i="${i}" data-hb="${k}" ${(d.hide||[]).includes(k)?"":"checked"}> ${esc(n)}</label>`).join("")}</div>
+    <div class="meta">Extra boxes for this heading (they appear in the form)</div>
+    ${(d.extra||[]).map((b,j)=>`<div class="bar"><input data-i="${i}" data-xj="${j}" data-xf="label" maxlength="60" placeholder="Box name" value="${esc(b.label)}"><select data-i="${i}" data-xj="${j}" data-xf="kind"><option value="text" ${b.kind==="text"?"selected":""}>Text</option><option value="date" ${b.kind==="date"?"selected":""}>Date</option><option value="number" ${b.kind==="number"?"selected":""}>Number</option><option value="file" ${b.kind==="file"?"selected":""}>Picture</option></select><button type="button" class="danger" data-xdel="${i}:${j}">Remove</button></div>`).join("")}
+    <div class="bar"><button type="button" data-xadd="${i}">Add box</button></div>
+    <div class="bar"><button type="button" data-secup="${i}" ${i?"":"disabled"}>Move left</button><span class="grow"></span><button type="button" class="danger" data-secdel="${i}">Remove this heading</button></div></fieldset>`).join("");
+  $("sechid").innerHTML=Object.keys(DEFAULTS).filter(k=>!draft.some(d=>d.key===k)).map(k=>`<button type="button" data-secrestore="${k}">Restore ${esc(DEFAULTS[k][0])}</button>`).join("");
+}
+$("seclist").oninput=e=>{const t=e.target;if(t.dataset.hb){const h=new Set(draft[+t.dataset.i].hide||[]);if(t.checked)h.delete(t.dataset.hb);else h.add(t.dataset.hb);draft[+t.dataset.i].hide=[...h];return}
+  if(t.dataset.xj!==undefined){draft[+t.dataset.i].extra[+t.dataset.xj][t.dataset.xf]=t.value;return}draft[t.dataset.i][t.dataset.f]=t.type==="checkbox"?t.checked:t.value};
+$("sec").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.xadd!==undefined){(draft[+d.xadd].extra=draft[+d.xadd].extra||[]).push({id:uid(),label:"",kind:"text"});drawSections()}
+  else if(d.xdel!==undefined){const [i,j]=d.xdel.split(":").map(Number);draft[i].extra.splice(j,1);drawSections()}
+  else if(d.secdel!==undefined){
+    const x=draft[+d.secdel],n=records.filter(r=>r.type===x.key).length;
+    if(n){$("secmsg").textContent=`${n} certificate${n>1?"s are":" is"} under ${x.label}. Move or delete them first.`;return}
+    if(draft.length===1){$("secmsg").textContent="Keep at least one heading.";return}
+    if(x.key)gone.push(x.key);draft.splice(+d.secdel,1);$("secmsg").textContent="";drawSections();
+  }else if(d.secup!==undefined){const i=+d.secup;if(i>0){[draft[i-1],draft[i]]=[draft[i],draft[i-1]];drawSections()}}
+  else if(d.secrestore){const [label,name,item,staff,x]=DEFAULTS[d.secrestore];gone=gone.filter(k=>k!==d.secrestore);draft.push({key:d.secrestore,label,name,item,staff:!!staff,...x,hide:hidOf(x||{})});drawSections()}
+});
+$("secadd").onclick=()=>{draft.push({key:"",label:"",name:"Name",item:"Details",staff:false});drawSections();$("seclist").querySelector("fieldset:last-of-type input").focus()};
+$("secsave").onclick=async()=>{
+  if(draft.some(d=>!d.label.trim())){$("secmsg").textContent="Give every heading a name.";return}
+  if(!db){$("secmsg").textContent="Saving is not available in this view.";return}
+  $("secsave").disabled=true;
+  try{
+    for(const [i,d] of draft.entries()){
+      const key=d.key||uid(),v={label:d.label.trim(),name:d.name.trim()||"Name",item:d.item.trim()||"Details",staff:!!d.staff,order:i,hidden:false},o=TYPES[key],XF=["issuer","certNo","issue","expiry","branch"];
+      XF.forEach(f=>{const t=(d[f]||"").trim();if(t)v[f]=t});if(d.lab)v.lab=1;v.lite=0;v.hide=d.hide||[];
+      const ex=(d.extra||[]).filter(b=>(b.label||"").trim()).map(b=>({id:b.id,label:b.label.trim(),kind:b.kind||"text"}));if(ex.length)v.extra=ex;
+      if(o&&o.label===v.label&&o.name===v.name&&o.item===v.item&&!!o.staff===v.staff&&o.order===i&&JSON.stringify(hidOf(o).sort())===JSON.stringify([...v.hide].sort())&&JSON.stringify(o.extra||[])===JSON.stringify(v.extra||[])&&XF.every(f=>(o[f]||"")===(v[f]||"")))continue;
+      await db.collection("sections").doc(key).set(v);
+    }
+    for(const k of gone){if(DEFAULTS[k])await db.collection("sections").doc(k).set({hidden:true});else await db.collection("sections").doc(k).delete()}
+    $("sec").close();
+  }catch(e){$("secmsg").textContent="Not saved. "+(e.message||"Please try again.")}
+  $("secsave").disabled=false;
+};
+
+(async()=>{
+  try{savedName=localStorage.getItem("reg-user")||""}catch(e){}
+  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  [db,assets,downloads]=await Promise.all([use("db"),use("assets"),use("downloads")]);
+  $("conn").textContent=db?"● Offline copy: saved on this device only":"● Not connected: nothing can be saved here";
+  buildTypes();$("backup").hidden=!downloads;
+  if(!db){ready=true;note("Shared saving is not available in this view. Open the page while signed in to Claude.");render();gate();return}
+  const timer=setTimeout(()=>{if(!ready)note("Records are taking longer than usual to load. Check your connection.")},10000);
+  db.doc("meta/lock").onSnapshot(s=>{
+    if(s.exists)lockAt=s.data().unlockedAt||0;
+    else if(!s.metadata.fromCache){lockAt=Date.now();db.doc("meta/lock").set({unlockedAt:lockAt,by:me}).catch(()=>{})}
+    render();
+  },()=>{lockAt=Date.now();render()});
+  db.doc("meta/names").onSnapshot(s=>{
+    if(s.exists){const m={};(s.data().pairs||[]).forEach(p=>m[p.a]=p.b);ren=m}
+    else if(s.metadata.fromCache)return;else ren={};
+    applyNames();
+  },()=>{});
+  db.doc("meta/readmode").onSnapshot(s=>{
+    sharedRead=false;
+    $("readmode").checked=sharedRead;
+    if(me)watchSeen();
+    render();
+  },()=>{});
+  db.doc("meta/pin").onSnapshot(s=>{
+    if(s.exists)pinDoc=s.data();else if(!s.metadata.fromCache)pinDoc=null;else return;
+    $("pinoff").hidden=!pinDoc;$("pinset").textContent=pinDoc?"Change PIN":"Set PIN";
+    gate();
+    render();
+  },()=>{pinDoc=null;gate();render()});
+  db.collection("sections").onSnapshot(s=>{secDocs={};s.docs.forEach(d=>secDocs[d.id]=d.data());buildTypes();render()},()=>{});
+  db.collection("records").onSnapshot(snap=>{
+    clearTimeout(timer);if(demo)return;
+    records=snap.docs.map(d=>({...d.data(),id:d.id,name:String(d.data().name||""),files:d.data().files||[]}));
+    ready=true;note("");render();
+  },()=>{clearTimeout(timer);note("The saved records could not be opened. Please reload the page.");$("main").innerHTML=""});
+  $("backup").onclick=async()=>{try{
+    await downloads.save({filename:"compliance-backup-"+iso(new Date())+".json",data:JSON.stringify({v:2,records:records.map(({id,...d})=>[id,d]),sections:Object.entries(secDocs)})});
+    $("bmsg").textContent="Backup downloaded. It holds certificate details; attached pictures stay saved online.";
+  }catch(e){$("bmsg").textContent="Backup failed."}};
+  const doRestore=async e=>{try{
+    const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.records))throw 0;
+    const toBlob=u=>{const [h,b]=u.split(","),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5,h.indexOf(";"))})};
+    const fm={};
+    if(j.files&&assets)for(const [id,u] of j.files){try{fm[id]=(await assets.upload(toBlob(u))).id}catch(_){}}
+    for(const [id,k] of j.sections||[])await db.collection("sections").doc(id).set(k);
+    for(const [id,d] of j.records){
+      const files=j.files?(d.files||[]).filter(f=>fm[f.id]).map(f=>({...f,id:fm[f.id]})):d.files||[];
+      await db.collection("records").doc(id).set({...d,files});
+    }
+    lockAt=Date.now();await db.doc("meta/lock").set({unlockedAt:lockAt,by:me});render();
+    $("bmsg").textContent="Backup restored. Data is visible for another 10 days.";
+  }catch(err){$("bmsg").textContent="That file is not a valid backup."}};
+  $("restore").onchange=doRestore;
+  document.addEventListener("change",e=>{if(e.target.id==="restore2")doRestore(e)});
+})();
+</script>
+</body></html>
